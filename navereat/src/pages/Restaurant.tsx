@@ -8,8 +8,8 @@ import { MenuFreeDeliveryStrip } from '../components/menu/MenuFreeDeliveryStrip'
 import { MenuSection } from '../components/menu/MenuSection';
 import { MenuSkeleton } from '../components/menu/MenuSkeleton';
 import { MenuJump } from '../components/restaurant/MenuJump';
-import { RestaurantSearchPage } from '../components/restaurant/RestaurantSearchPage';
 import { StickySearchBar } from '../components/restaurant/StickySearchBar';
+import { RestaurantSearchPage } from '../components/restaurant/RestaurantSearchPage';
 import type { MenuGroup } from '../components/menu/menuTypes';
 import { SlideReveal } from '../components/reveal/SlideReveal';
 import { findRestaurant } from '../data/demo';
@@ -244,16 +244,26 @@ export function Restaurant() {
       };
       animation = requestAnimationFrame(step);
     };
-    // When the page arrives through the route slide, let the transition finish
-    // before the landing glide starts; running both at once drops frames. A
-    // direct load is not animating, so it still glides on the first paint.
+    // When the page arrives through the route slide, wait for the tween to
+    // finish before the landing glide starts; running both at once drops
+    // frames. A direct load is not animating, so it glides on first paint.
     const stage = document.querySelector('.route-stage');
     let timer: number | undefined;
-    if (stage?.classList.contains('is-animating')) timer = window.setTimeout(() => (raf = requestAnimationFrame(start)), 700);
-    else raf = requestAnimationFrame(start);
+    let onTransitionEnd: (() => void) | undefined;
+    if (stage?.classList.contains('is-animating')) {
+      onTransitionEnd = () => {
+        if (timer !== undefined) window.clearTimeout(timer);
+        raf = requestAnimationFrame(start);
+      };
+      window.addEventListener('navereat:transition-end', onTransitionEnd, { once: true });
+      timer = window.setTimeout(onTransitionEnd, 700);
+    } else {
+      raf = requestAnimationFrame(start);
+    }
     return () => {
       cancelled = true;
       if (timer !== undefined) window.clearTimeout(timer);
+      if (onTransitionEnd) window.removeEventListener('navereat:transition-end', onTransitionEnd);
       cancelAnimationFrame(raf);
     };
   }, [cachedRestaurant?.scrollTop, focusItem, menuSearchOpen, preparing, ready, restaurant, routeId, tab]);

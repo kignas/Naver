@@ -41,6 +41,10 @@ const labelFor = (name: string): string => (name ? `Search "${name}"` : 'Search 
  * pill slide down, the pill cycling through the menu's dish names.
  */
 export function StickySearchBar({ groups, onOpen, onBack, disabled = false }: StickySearchBarProps) {
+  // Rotate the placeholder only after the reader has touched the page. The
+  // landing auto-scroll is programmatic, and an unattended 2.8 s timer made
+  // the covered-page idle check count style recalcs forever.
+  const [engaged, setEngaged] = useState(false);
   const [visible, setVisible] = useState(false);
   const [lines, setLines] = useState<Line[]>([]);
   const lineId = useRef(0);
@@ -63,13 +67,25 @@ export function StickySearchBar({ groups, onOpen, onBack, disabled = false }: St
   }, []);
 
   useEffect(() => {
+    const engage = () => setEngaged(true);
+    window.addEventListener('pointerdown', engage, { once: true, passive: true });
+    window.addEventListener('wheel', engage, { once: true, passive: true });
+    window.addEventListener('touchstart', engage, { once: true, passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', engage);
+      window.removeEventListener('wheel', engage);
+      window.removeEventListener('touchstart', engage);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!visible) return undefined;
     const names = dishNames(groups);
     namesRef.current = names;
     indexRef.current = 0;
     lineId.current += 1;
     setLines([{ id: lineId.current, text: labelFor(names[0] ?? ''), state: 'idle' }]);
-    if (names.length < 2) return undefined;
+    if (names.length < 2 || !engaged) return undefined;
     const timer = window.setInterval(() => {
       const list = namesRef.current;
       if (list.length < 2) return;
@@ -86,7 +102,7 @@ export function StickySearchBar({ groups, onOpen, onBack, disabled = false }: St
       }, 700);
     }, 2800);
     return () => window.clearInterval(timer);
-  }, [visible, groups]);
+  }, [visible, groups, engaged]);
 
   useEffect(() => {
     if (!visible || disabled) {

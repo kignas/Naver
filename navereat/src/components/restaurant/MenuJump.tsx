@@ -98,25 +98,22 @@ export function MenuJump({ scrollRef, onClickCategory, hidden = false }: MenuJum
     const observed = new Set<Element>();
     const observers: MutationObserver[] = [];
     const watchRoot = () => {
+      let added = false;
       ['white-cart-root', 'order-hint'].forEach((id) => {
         const root = document.getElementById(id);
         if (!root || observed.has(root)) return;
         observed.add(root);
+        added = true;
         const observer = new MutationObserver(schedule);
         observer.observe(root, { childList: true, attributes: true, subtree: true });
         observers.push(observer);
       });
+      if (added) schedule();
     };
     watchRoot();
-    const bodyObserver = new MutationObserver(() => {
-      watchRoot();
-      schedule();
-    });
-    bodyObserver.observe(document.body, { childList: true, subtree: true });
     return () => {
       window.removeEventListener('scroll', schedule, true);
       window.removeEventListener('resize', schedule);
-      bodyObserver.disconnect();
       observers.forEach((observer) => observer.disconnect());
     };
   }, [schedule]);
