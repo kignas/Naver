@@ -160,3 +160,12 @@ body.navereat-restaurant .app-viewport {
 .ss-empty > .icon + .ss-empty-t {
   margin-top: 15px;
 }
+
+/* The restaurant name must keep the size its own bundle gives it while another
+   route bundle is attached: the cart bundle's .res-name rule used to re-metre
+   the <h1> from 28px to 20px at the end of the Restaurant -> Cart push. */
+.rest-page .res-name {
+  font-size: 28px !important;
+  line-height: 1.12 !important;
+  letter-spacing: -1.26px !important;
+}

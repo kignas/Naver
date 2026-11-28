@@ -1430,24 +1430,25 @@ async function main(): Promise<void> {
     await app.waitForTimeout(350);
 
     // ── Category collapse ─────────────────────────────────────────────
-    const scrollToHeader = async (page: Page, client: boolean) => {
-      await page.evaluate(
-        ({ sample, client }) => {
-          const header = document.querySelector(sample);
-          if (!header) return;
-          const top = header.getBoundingClientRect().top + (client ? 0 : window.scrollY) - 150;
-          const scroller = document.querySelector<HTMLElement>('.rest-scroll');
-          if (scroller instanceof HTMLElement && scroller.scrollHeight > scroller.clientHeight + 4) {
-            scroller.scrollTop += header.getBoundingClientRect().top - 150;
-          } else {
-            window.scrollTo(0, Math.max(0, top));
+    const scrollToHeader = async (page: Page) => {
+      await page.evaluate((sample) => {
+        const header = document.querySelector<HTMLElement>(sample);
+        if (!header) return;
+        let node: HTMLElement | null = header.parentElement;
+        while (node) {
+          const style = getComputedStyle(node);
+          const scrollable = /(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight + 4;
+          if (scrollable) {
+            node.scrollTop += header.getBoundingClientRect().top - 150;
+            return;
           }
-        },
-        { sample: '.menu-cat-header', client },
-      );
+          node = node.parentElement;
+        }
+        window.scrollTo(0, Math.max(0, header.getBoundingClientRect().top + window.scrollY - 150));
+      }, '.menu-cat-header');
     };
-    await scrollToHeader(original, false);
-    await scrollToHeader(app, true);
+    await scrollToHeader(original);
+    await scrollToHeader(app);
     await original.waitForTimeout(300);
     await app.waitForTimeout(300);
     const collapse = async (page: Page): Promise<void> => {
@@ -1467,8 +1468,8 @@ async function main(): Promise<void> {
       throw new Error('category header did not collapse');
     };
     await Promise.all([collapse(original), collapse(app)]);
-    await original.waitForTimeout(400);
-    await app.waitForTimeout(400);
+    await original.waitForTimeout(900);
+    await app.waitForTimeout(900);
     await capture('restaurant-category-collapsed', original, app, {
       probes: ['.menu-cat-header.collapsed', '.menu-cat-items.collapsed', '.menu-cat-title', '.menu-cat-chevron'],
       note: 'first category collapsed by its chevron',

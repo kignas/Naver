@@ -183,6 +183,11 @@ export function Restaurant() {
 
     const start = () => {
       if (cancelled || !scroller.isConnected) return;
+      // A transition-end from a later push (the cart bar) also wakes this
+      // effect after the restaurant became the leaving layer; scrolling it
+      // then moves the page under the incoming one.
+      if (!window.location.hash.startsWith('#/restaurant')) return;
+      if (!scroller.closest('.route-layer')?.classList.contains('is-top')) return;
       const bar = document.getElementById('restaurant-filter-bar');
       const menuSection = document.getElementById('menu-pane')?.querySelector('.menu-section') as HTMLElement | null;
       // The reveal gate swaps the skeleton for the menu a few frames after
@@ -226,8 +231,8 @@ export function Restaurant() {
       scroller.scrollTop = target;
     };
     // When the page arrives through the route slide, wait for the tween to
-    // finish before the landing glide starts; running both at once drops
-    // frames. A direct load is not animating, so it glides on first paint.
+    // finish before applying the landing jump; doing both at once drops frames.
+    // A direct load is not animating, so it lands on first paint.
     const stage = document.querySelector('.route-stage');
     let timer: number | undefined;
     let onTransitionEnd: (() => void) | undefined;
