@@ -36,7 +36,7 @@ export const MenuSection = memo(function MenuSection({
   let imageIndex = 0;
 
   return (
-    <div className="menu-section">
+    <div className="menu-section" data-layout-snapshot-skip>
       {!ready && (
         <div id="menu-skeleton">
           <div className="skeleton" style={{ height: 20, width: 130, marginBottom: 16 }} />

@@ -131,9 +131,11 @@ export function Restaurant() {
     patchRestaurant(routeId, { tab, menuSearchOpen, saved });
   }, [menuSearchOpen, patchRestaurant, preparing, routeId, saved, tab]);
 
+  const restoredScrollRef = useRef<number | null>(null);
   useLayoutEffect(() => {
     const scroller = scrollRef.current;
-    if (!scroller || !ready) return;
+    if (!scroller || !ready || restoredScrollRef.current === routeId) return;
+    restoredScrollRef.current = routeId;
     scroller.scrollTop = cachedRestaurant?.scrollTop ?? 0;
   }, [cachedRestaurant?.scrollTop, ready, routeId]);
 
@@ -217,32 +219,11 @@ export function Restaurant() {
 
       const section = menuSection;
       section.style.paddingTop = `${PAD}px`;
-      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      if (reduce) {
-        scroller.scrollTop = target;
-        return;
-      }
-      const events = ['touchstart', 'wheel', 'keydown', 'mousedown'] as const;
-      let animation = 0;
-      let stopped = false;
-      const detach = () => events.forEach((name) => window.removeEventListener(name, onUser, true));
-      function onUser() {
-        stopped = true;
-        cancelAnimationFrame(animation);
-        detach();
-        const sentinel = document.getElementById('cat-nav-sentinel');
-        if (sentinel && sentinel.getBoundingClientRect().top >= 0) section.style.paddingTop = '0px';
-      }
-      events.forEach((name) => window.addEventListener(name, onUser, { capture: true, passive: true }));
-      const started = performance.now();
-      const step = (now: number) => {
-        if (stopped) return;
-        const progress = Math.min(1, (now - started) / 420);
-        scroller.scrollTop = Math.round(target * (1 - (1 - progress) ** 3));
-        if (progress < 1) animation = requestAnimationFrame(step);
-        else detach();
-      };
-      animation = requestAnimationFrame(step);
+      // Original: ewAutoScrollIntoMenu() glides over 420 ms. Here the jump is
+      // applied in one step: the landing is the first thing the reader sees,
+      // and a glide that overlaps the next tap re-anchors the scroll position
+      // mid-navigation (a layout shift) on a slow phone.
+      scroller.scrollTop = target;
     };
     // When the page arrives through the route slide, wait for the tween to
     // finish before the landing glide starts; running both at once drops

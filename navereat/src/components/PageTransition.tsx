@@ -490,14 +490,8 @@ export function PageTransition({ location: incoming, swipeBack = false, render }
     setStage({ direction: move, animating: true });
 
     let started = false;
-    const start = () => {
-      if (started || runId !== runIdRef.current) return;
-      started = true;
-      if (startTimerRef.current !== null) {
-        window.clearTimeout(startTimerRef.current);
-        startTimerRef.current = null;
-      }
-      setPreparing(false);
+    const beginTween = () => {
+      if (runId !== runIdRef.current) return;
       setTabShift(true);
       window.dispatchEvent(new CustomEvent('navereat:transition-start', { detail: { direction: move } }));
       timerRef.current = window.setTimeout(() => {
@@ -514,6 +508,19 @@ export function PageTransition({ location: incoming, swipeBack = false, render }
         window.dispatchEvent(new CustomEvent('navereat:transition-end', { detail: { direction: move } }));
         timerRef.current = null;
       }, PUSH_DURATION);
+    };
+    const start = () => {
+      if (started || runId !== runIdRef.current) return;
+      started = true;
+      if (startTimerRef.current !== null) {
+        window.clearTimeout(startTimerRef.current);
+        startTimerRef.current = null;
+      }
+      // Reveal the layer at its off-screen start position for two frames so
+      // its first paint lands before the tween begins; otherwise that paint is
+      // one 50 ms frame gap inside the slide.
+      setPreparing(false);
+      requestAnimationFrame(() => requestAnimationFrame(beginTween));
     };
 
     const waitForIncoming = () =>

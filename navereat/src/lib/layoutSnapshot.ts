@@ -97,6 +97,10 @@ export function captureLayout(root: Element, maxNodes = Infinity): LayoutSnapsho
   const entries: SnapshotEntry[] = [];
   const visit = (element: Element) => {
     if (entries.length >= maxNodes) return;
+    // The menu writes its category spacer inline while the landing glide runs;
+    // pinning the pre-glide padding would reset it on the next push and shift
+    // the whole page by that spacer.
+    if (element.hasAttribute('data-layout-snapshot-skip')) return;
     const style = (element as HTMLElement | SVGElement).style;
     if (style) {
       const computed = window.getComputedStyle(element);
