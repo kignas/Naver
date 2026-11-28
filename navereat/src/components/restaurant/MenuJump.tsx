@@ -35,6 +35,9 @@ export function MenuJump({ scrollRef, onClickCategory, hidden = false }: MenuJum
   const [sheetMaxHeight, setSheetMaxHeight] = useState(0);
   const [active, setActive] = useState(0);
   const [fade, setFade] = useState(false);
+  // The button tracks the cart bar as it animates in; stay invisible until the
+  // lift settles so those intermediate moves are not painted layout shifts.
+  const [settled, setSettled] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const ticking = useRef(false);
@@ -42,16 +45,18 @@ export function MenuJump({ scrollRef, onClickCategory, hidden = false }: MenuJum
   const lift = useCallback(() => {
     const height = window.innerHeight;
     let min = height;
+    // Same rule as js/menu-jump.js: only nodes touching the bottom edge count,
+    // and the scan is limited to each root plus its direct children.
     ['white-cart-root', 'order-hint'].forEach((id) => {
       const root = document.getElementById(id);
       if (!root) return;
-      [root, ...Array.from(root.querySelectorAll('*'))].forEach((node) => {
+      [root, ...Array.from(root.children)].forEach((node) => {
         const rect = node.getBoundingClientRect();
         if (
           rect.height > 24 &&
-          rect.height < height * 0.5 &&
           rect.width > 150 &&
-          rect.top > height * 0.5 &&
+          rect.bottom >= height - 10 &&
+          rect.top > height * 0.4 &&
           rect.top < min
         ) {
           min = rect.top;
@@ -159,9 +164,15 @@ export function MenuJump({ scrollRef, onClickCategory, hidden = false }: MenuJum
     window.setTimeout(() => onClickCategory(targetId), 80);
   };
 
+  useEffect(() => {
+    if (visibleGroups.length <= 1) return undefined;
+    const timer = window.setTimeout(() => setSettled(true), 450);
+    return () => window.clearTimeout(timer);
+  }, [visibleGroups.length]);
+
   if (hidden) return null;
 
-  const show = visibleGroups.length > 1;
+  const show = visibleGroups.length > 1 && settled;
 
   return createPortal(
     <>
@@ -170,7 +181,11 @@ export function MenuJump({ scrollRef, onClickCategory, hidden = false }: MenuJum
         type="button"
         className={`ew-mj-btn${show ? ' show' : ''}${open ? ' open' : ''}`}
         id="ew-mj-btn"
-        style={{ bottom: `calc(${bottom}px + env(safe-area-inset-bottom,0px))` }}
+        style={{
+          bottom: `calc(${bottom}px + env(safe-area-inset-bottom,0px))`,
+          transition: 'opacity .2s ease, transform .22s cubic-bezier(.2,.8,.2,1)',
+          visibility: settled ? 'visible' : 'hidden',
+        }}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label="Browse menu categories"

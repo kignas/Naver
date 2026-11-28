@@ -24,12 +24,11 @@ import { useUiStore } from '../store/uiStore';
 import { toast } from '../store/toastStore';
 import restaurantBundleCss from '../styles/original/restaurant.bundle.css?raw';
 import restaurantShellCss from '../styles/original/restaurant-shell.css?raw';
-import restaurantSearchCss from '../styles/original/restaurant-search-page.css?raw';
 import menuJumpCss from '../styles/original/menu-jump.css?raw';
 import '../styles/pages/restaurant.css';
 
 const restaurantStyle = createRouteStyleSheet(
-  `${restaurantBundleCss}\n${restaurantShellCss}\n${restaurantSearchCss}\n${menuJumpCss}`,
+  `${restaurantBundleCss}\n${restaurantShellCss}\n${menuJumpCss}`,
   'navereatRestaurant',
 );
 
@@ -245,9 +244,16 @@ export function Restaurant() {
       };
       animation = requestAnimationFrame(step);
     };
-    raf = requestAnimationFrame(start);
+    // When the page arrives through the route slide, let the transition finish
+    // before the landing glide starts; running both at once drops frames. A
+    // direct load is not animating, so it still glides on the first paint.
+    const stage = document.querySelector('.route-stage');
+    let timer: number | undefined;
+    if (stage?.classList.contains('is-animating')) timer = window.setTimeout(() => (raf = requestAnimationFrame(start)), 700);
+    else raf = requestAnimationFrame(start);
     return () => {
       cancelled = true;
+      if (timer !== undefined) window.clearTimeout(timer);
       cancelAnimationFrame(raf);
     };
   }, [cachedRestaurant?.scrollTop, focusItem, menuSearchOpen, preparing, ready, restaurant, routeId, tab]);
@@ -598,7 +604,6 @@ export function Restaurant() {
             )}
           </div>
           </div>
-        </SlideReveal>
         <MenuJump
           scrollRef={scrollRef}
           onClickCategory={jumpToCategory}
@@ -618,6 +623,7 @@ export function Restaurant() {
           onClose={closeSearch}
           onCategory={jumpToCategory}
         />
+        </SlideReveal>
         </MenuFiltersProvider>
       </div>
 

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { createRouteStyleSheet, type RouteStyleSheet } from '../../lib/routeStyles';
+import restaurantSearchCss from '../../styles/original/restaurant-search-page.css?raw';
 import { Icon } from '../Icon';
 import { MenuCtaButton } from '../menu/MenuCtaButton';
 import type { MenuGroup } from '../menu/menuTypes';
@@ -25,6 +27,15 @@ interface RestaurantSearchPageProps {
 }
 
 const RECENT_MAX = 5;
+
+// The search page's 25 KB of reference CSS is only parsed when the page is
+// first opened; parsing it with the restaurant bundle delayed the push into
+// the menu.
+let searchSheet: RouteStyleSheet | null = null;
+const getSearchSheet = () => {
+  searchSheet ??= createRouteStyleSheet(restaurantSearchCss, 'navereatRestaurantSearch');
+  return searchSheet;
+};
 const RECENT_KEY = (resId: number) => `ew_menu_recent_${resId}`;
 
 function readRecent(resId: number): string[] {
@@ -180,6 +191,11 @@ export function RestaurantSearchPage({ open, name, groups, resId, onClose, onCat
   }, [mounted, open]);
 
   useEffect(() => () => document.body.classList.remove('ew-search-open'), []);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    return getSearchSheet().attach();
+  }, [open]);
 
   useEffect(() => {
     const onPop = () => {

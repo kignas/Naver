@@ -101,7 +101,6 @@ ol {
   width: 100%;
   max-width: var(--maxw);
   height: var(--vvh, 100dvh);
-  top: var(--vv-top, 0px);
   margin: 0 auto;
   overflow: hidden;
   background: var(--page);
